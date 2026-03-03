@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EcoSort Challenge</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0f1a30;
+      --card:#132241;
+      --muted:#93a4c7;
+      --text:#e8eefc;
+      --good:#33d17a;
+      --bad:#ff5c7a;
+      --warn:#ffd166;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 15% 10%, #19315f 0%, transparent 55%),
+                  radial-gradient(900px 600px at 85% 20%, #1a5a4f 0%, transparent 55%),
+                  linear-gradient(180deg, #070b14 0%, var(--bg) 100%);
+      color:var(--text);
+      min-height:100vh;
+    }
+    a{color:inherit}
+    .wrap{max-width:1100px;margin:0 auto;padding:22px}
+    .topbar{
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      padding:14px 16px; background:rgba(19,34,65,.7); border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .brand{display:flex; align-items:center; gap:10px}
+    .logo{
+      width:38px;height:38px;border-radius:12px;
+      background: linear-gradient(135deg, #2dd4bf, #60a5fa);
+      display:grid; place-items:center; font-weight:800; color:#081227;
+    }
+    .brand h1{font-size:16px;margin:0}
+    .brand p{margin:0;color:var(--muted);font-size:12px}
+    .pill{
+      padding:8px 10px;border-radius:999px;
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);
+      color:var(--muted); font-size:12px;
+    }
+
+    .grid{display:grid; grid-template-columns: 1.15fr .85fr; gap:16px; margin-top:16px}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+
+    .panel{
+      background: rgba(15,26,48,.75);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px;
+      backdrop-filter: blur(10px);
+    }
+    .panel h2{margin:0 0 10px 0; font-size:18px}
+    .sub{color:var(--muted); margin:0 0 12px 0; font-size:13px; line-height:1.35}
+
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .row > *{flex: 0 0 auto}
+
+    input[type="text"]{
+      width:min(420px, 100%);
+      padding:12px 12px; border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);
+      color:var(--text);
+      outline:none;
+    }
+    input[type="text"]::placeholder{color:rgba(147,164,199,.8)}
+
+    button{
+      border:0; cursor:pointer;
+      padding:12px 14px; border-radius:14px;
+      color:#06101f; font-weight:700;
+      background: linear-gradient(135deg, #34d399, #60a5fa);
+      box-shadow: 0 12px 24px rgba(0,0,0,.25);
+    }
+    button.secondary{
+      background: rgba(255,255,255,.08);
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.14);
+      box-shadow:none;
+      font-weight:650;
+    }
+    button.danger{
+      background: rgba(255,92,122,.15);
+      border: 1px solid rgba(255,92,122,.35);
+      color: #ffd7de;
+      box-shadow:none;
+    }
+    button:disabled{
+      opacity:.55; cursor:not-allowed;
+    }
+
+    .divider{height:1px;background:rgba(255,255,255,.08); margin:14px 0}
+
+    /* Game area */
+    .itemsArea{
+      display:flex; gap:10px; flex-wrap:wrap;
+      padding:10px;
+      background: rgba(255,255,255,.04);
+      border:1px dashed rgba(255,255,255,.14);
+      border-radius: 16px;
+      min-height:88px;
+    }
+    .item{
+      display:flex; align-items:center; gap:8px;
+      padding:10px 10px;
+      border-radius: 14px;
+      background: rgba(19,34,65,.9);
+      border: 1px solid rgba(255,255,255,.10);
+      user-select:none;
+      touch-action:none;
+    }
+    .item .emoji{font-size:18px}
+    .item .name{font-size:13px}
+    .item.dragging{opacity:.65}
+    .item.correct{outline:2px solid rgba(51,209,122,.85)}
+    .item.wrong{outline:2px solid rgba(255,92,122,.85)}
+    .tag{
+      font-size:11px; color:var(--muted);
+      padding:4px 8px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.14);
+    }
+
+    .bins{
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap:12px;
+      margin-top:12px;
+    }
+    @media (max-width: 540px){ .bins{grid-template-columns:1fr} }
+
+    .bin{
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      padding:12px;
+      min-height:150px;
+      position:relative;
+      overflow:hidden;
+    }
+    .bin::before{
+      content:"";
+      position:absolute; inset:-60px -60px auto auto;
+      width:160px; height:160px;
+      background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%);
+      transform: rotate(25deg);
+      pointer-events:none;
+    }
+    .binHeader{display:flex; gap:10px; align-items:center; justify-content:space-between}
+    .binTitle{display:flex; gap:10px; align-items:center}
+    .binIcon{
+      width:38px;height:38px;border-radius:14px;
+      display:grid; place-items:center;
+      font-size:18px;
+      color:#071022;
+      font-weight:900;
+    }
+    .binName{font-weight:800}
+    .binHint{color:var(--muted); font-size:12px}
+    .binDrop{
+      margin-top:10px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.18);
+      border: 1px dashed rgba(255,255,255,.16);
+      min-height:72px;
+      padding:8px;
+      display:flex; gap:8px; flex-wrap:wrap;
+    }
+    .bin.hover .binDrop{border-color: rgba(96,165,250,.75); box-shadow: 0 0 0 2px rgba(96,165,250,.18) inset;}
+
+    /* Right side */
+    .card{
+      background: rgba(19,34,65,.75);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      padding:14px;
+    }
+    .scoreBig{font-size:34px; font-weight:900; margin:0}
+    .muted{color:var(--muted); font-size:13px; margin:6px 0 0}
+    .small{font-size:12px; color:var(--muted)}
+    .list{margin:8px 0 0; padding-left:18px; color:var(--muted); font-size:13px; line-height:1.35}
+
+    /* Table */
+    table{
+      width:100%;
+      border-collapse: collapse;
+      overflow:hidden;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.14);
+      margin-top:10px;
+    }
+    th, td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      vertical-align: top;
+      font-size:13px;
+    }
+    th{color:#cfe0ff; text-align:left; font-size:12px; letter-spacing:.02em; text-transform:uppercase}
+    tr:last-child td{border-bottom:0}
+
+    /* Quiz */
+    .qBox{
+      padding:14px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.14);
+    }
+    .qTitle{margin:0 0 10px 0; font-size:16px; font-weight:850}
+    .opts{display:grid; gap:10px}
+    .optBtn{
+      text-align:left;
+      padding:12px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      color: var(--text);
+      font-weight:650;
+      cursor:pointer;
+    }
+    .optBtn:hover{border-color: rgba(96,165,250,.55)}
+    .optBtn.correct{border-color: rgba(51,209,122,.65); background: rgba(51,209,122,.12)}
+    .optBtn.wrong{border-color: rgba(255,92,122,.65); background: rgba(255,92,122,.12)}
+    .notice{
+      margin-top:10px; font-size:13px; color:var(--muted);
+      padding:10px 10px; border-radius: 14px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+    }
+
+    .hidden{display:none !important}
+    .space{height:10px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">♻️</div>
+        <div>
+          <h1>EcoSort Challenge</h1>
+          <p>Sortieren · Lernen · Punkten</p>
+        </div>
+      </div>
+      <div class="row">
+        <div class="pill" id="userPill">👤 Nicht angemeldet</div>
+        <div class="pill" id="phasePill">Phase: Start</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <div class="panel" id="leftPanel">
+        <!-- START -->
+        <div id="screenStart">
+          <h2>Willkommen!</h2>
+          <p class="sub">
+            Erstelle einen Benutzernamen, sortiere Müll korrekt zu den Sammelstellen und löse danach ein Quiz.
+            Am Ende landest du in der Rangliste.
+          </p>
+
+          <div class="row">
+            <input id="nameInput" type="text" placeholder="Benutzername (z.B. Lara)" maxlength="18" />
+            <button id="btnStart">Start</button>
+          </div>
+
+          <div class="divider"></div>
+          <p class="small">
+            Tipp: Auf dem Handy kannst du Gegenstände auch antippen und dann die Sammelstelle auswählen.
+          </p>
+        </div>
+
+        <!-- GAME -->
+        <div id="screenGame" class="hidden">
+          <h2>Teil 1: Müll richtig zuordnen</h2>
+          <p class="sub">Ziehe die Gegenstände in die passende Sammelstelle. Auf dem Handy: Tippe zuerst ein Item an.</p>
+
+          <div class="card">
+            <div class="row" style="justify-content:space-between; align-items:flex-start">
+              <div>
+                <div class="tag" id="modeTag">Modus: Drag & Drop</div>
+                <div class="space"></div>
+                <div class="small">Ausgewähltes Item (Mobile): <b id="selectedItemLabel">–</b></div>
+              </div>
+              <button class="secondary" id="btnResetGame">Neu mischen</button>
+            </div>
+
+            <div class="space"></div>
+            <div class="itemsArea" id="itemsArea" aria-label="Gegenstände"></div>
+
+            <div class="bins" id="binsArea"></div>
+
+            <div class="space"></div>
+            <div class="row" style="justify-content:flex-end">
+              <button id="btnCheck" disabled>Fertig (prüfen)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESULT 1 -->
+        <div id="screenResult1" class="hidden">
+          <h2>Auswertung Teil 1</h2>
+          <p class="sub" id="result1Text"></p>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px 0; font-size:15px">Lösungstabelle (geordnet nach Sammelstelle)</h3>
+            <div id="solutionTableWrap"></div>
+            <div class="space"></div>
+            <div id="mistakesWrap"></div>
+            <div class="space"></div>
+            <div class="row" style="justify-content:flex-end">
+              <button id="btnToQuiz">Weiter zum Quiz</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUIZ -->
+        <div id="screenQuiz" class="hidden">
+          <h2>Teil 2: Quiz (10 Fragen)</h2>
+          <p class="sub">Wähle pro Frage genau eine Antwort.</p>
+
+          <div class="qBox">
+            <div class="row" style="justify-content:space-between">
+              <div class="tag" id="quizProg">Frage 1/10</div>
+              <div class="tag" id="quizScoreTag">Quiz-Punkte: 0</div>
+            </div>
+            <div class="space"></div>
+            <p class="qTitle" id="qText">–</p>
+            <div class="opts" id="qOpts"></div>
+            <div class="notice hidden" id="qNotice"></div>
+
+            <div class="space"></div>
+            <div class="row" style="justify-content:flex-end">
+              <button class="secondary" id="btnNextQ" disabled>Weiter</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- FINAL -->
+        <div id="screenFinal" class="hidden">
+          <h2>Fertig! 🎉</h2>
+          <p class="sub" id="finalText"></p>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px 0; font-size:15px">Rangliste (Top 10)</h3>
+            <div id="leaderboardWrap"></div>
+
+            <div class="divider"></div>
+            <div class="row" style="justify-content:space-between">
+              <button class="danger" id="btnClearBoard">Rangliste löschen</button>
+              <button class="secondary" id="btnPlayAgain">Nochmal spielen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="panel" id="rightPanel">
+        <h2>Status</h2>
+        <div class="card">
+          <p class="scoreBig" id="totalScoreBig">0</p>
+          <p class="muted">Gesamtpunkte (Teil 1 + Teil 2)</p>
+          <div class="divider"></div>
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="small">Teil 1</div>
+              <div style="font-weight:850" id="p1Score">–</div>
+            </div>
+            <div>
+              <div class="small">Teil 2</div>
+              <div style="font-weight:850" id="p2Score">–</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="small">So funktioniert’s:</div>
+          <ul class="list">
+            <li>Benutzername eingeben</li>
+            <li>Müll richtig zuordnen</li>
+            <li>Auswertung lesen</li>
+            <li>Quiz lösen</li>
+            <li>Rangliste ansehen</li>
+          </ul>
+        </div>
+
+        <div class="space"></div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between; align-items:flex-start">
+            <div>
+              <div style="font-weight:900">Mobile Hilfe</div>
+              <div class="small">Tap-Modus automatisch aktiv, wenn Drag schwierig ist.</div>
+            </div>
+            <button class="secondary" id="btnToggleMode">Modus wechseln</button>
+          </div>
+          <div class="space"></div>
+          <div class="small" id="modeHelp">
+            Tippe ein Item an → tippe dann eine Sammelstelle.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // ---------- Data ----------
+  const BINS = [
+    { id:"pet", name:"PET-Sammlung", icon:"🧴", colorA:"#34d399", colorB:"#60a5fa", hint:"Getränke-PET" },
+    { id:"alu", name:"Alu-Sammlung", icon:"🥫", colorA:"#93c5fd", colorB:"#a7f3d0", hint:"Dosen & Alu" },
+    { id:"glas", name:"Glas-Sammlung", icon:"🍾", colorA:"#86efac", colorB:"#22c55e", hint:"Flaschen & Glas" },
+    { id:"rest", name:"Siedlungsabfall", icon:"🗑️", colorA:"#ffd166", colorB:"#fca5a5", hint:"Nicht recycelbar" },
+    { id:"bio", name:"Grünabfuhr", icon:"🌿", colorA:"#a7f3d0", colorB:"#34d399", hint:"Bio/Grünabfall" },
+  ];
+
+  // Items: id, label, emoji, correctBin, explanation
+  const ITEMS_MASTER = [
+    { id:"pet_fl", label:"PET-Flasche (Wasser)", emoji:"🧴", bin:"pet", exp:"Getränke-PET gehört in die PET-Sammlung." },
+    { id:"alu_can", label:"Aludose", emoji:"🥫", bin:"alu", exp:"Alu-/Getränkedosen gehören in die Alu-Sammlung." },
+    { id:"glas_bot", label:"Glasflasche", emoji:"🍾", bin:"glas", exp:"Glasflaschen gehören in die Glas-Sammlung." },
+    { id:"apple", label:"Apfelrest", emoji:"🍎", bin:"bio", exp:"Essensreste gehören in die Grünabfuhr/Bio." },
+    { id:"yog", label:"Joghurtbecher", emoji:"🥣", bin:"rest", exp:"Joghurtbecher sind meist Mischkunststoff → Siedlungsabfall (je nach Region)." },
+    { id:"bag", label:"Plastiksack", emoji:"🛍️", bin:"rest", exp:"Plastiksäcke gehören in der Regel in den Siedlungsabfall." },
+    { id:"paper", label:"Zeitung", emoji:"📰", bin:"rest", exp:"Papier wäre ideal separat – hier vereinfachen wir: Siedlungsabfall (oder separate Papiersammlung, falls ihr erweitert)." },
+    { id:"caps", label:"Kaffeekapsel", emoji:"☕", bin:"rest", exp:"Kapseln sind oft Verbundmaterial → meist Siedlungsabfall (oder Spezialsammlung)." },
+    { id:"jar", label:"Konfitürenglas", emoji:"🫙", bin:"glas", exp:"Gläser gehören in die Glas-Sammlung." },
+    { id:"foil", label:"Alufolie", emoji:"🍫", bin:"alu", exp:"Saubere Alufolie kann in die Alu-Sammlung." },
+  ];
+
+  const QUIZ = [
+    {
+      q:"Warum ist Recycling wichtig?",
+      opts:["Spart Energie und Ressourcen","Macht Müll schöner","Erhöht Müllproduktion","Verbraucht immer mehr Plastik"],
+      a:0,
+      exp:"Recycling spart Rohstoffe und Energie und reduziert Abfall."
+    },
+    {
+      q:"Wohin gehört eine leere PET-Flasche?",
+      opts:["Glascontainer","PET-Sammlung","Grünabfuhr","Alu-Sammlung"],
+      a:1,
+      exp:"Getränke-PET gehört in die PET-Sammlung."
+    },
+    {
+      q:"Was passiert mit recyceltem Glas?",
+      opts:["Es wird verbrannt","Es wird zu neuem Glas verarbeitet","Es wird vergraben","Es wird einfach exportiert"],
+      a:1,
+      exp:"Altglas wird eingeschmolzen und zu neuem Glas verarbeitet."
+    },
+    {
+      q:"Warum sollte Biomüll getrennt werden?",
+      opts:["Für Kompost und Energiegewinnung","Damit er stinkt","Damit er besser brennt","Hat keinen Nutzen"],
+      a:0,
+      exp:"Bioabfall kann zu Kompost oder Biogas werden."
+    },
+    {
+      q:"Was gehört NICHT in die PET-Sammlung?",
+      opts:["Getränkeflaschen","Wasserflaschen","Ölflaschen (PET)","Joghurtbecher"],
+      a:3,
+      exp:"Joghurtbecher sind meist kein PET-Getränkebehälter."
+    },
+    {
+      q:"Was spart Recycling von Aluminium besonders?",
+      opts:["Energie","Papier","Zeit","Wärme im Winter"],
+      a:0,
+      exp:"Alu-Recycling spart sehr viel Energie gegenüber Neuproduktion."
+    },
+    {
+      q:"Was ist nachhaltiger?",
+      opts:["Einwegprodukte","Mehrwegprodukte","Wegwerfgeschirr","Einmalbecher"],
+      a:1,
+      exp:"Mehrweg reduziert Abfall und spart Ressourcen."
+    },
+    {
+      q:"Warum ist Mülltrennung wichtig?",
+      opts:["Um Ressourcen zu schonen","Wegen der Farbe","Für mehr Müll","Ohne Grund"],
+      a:0,
+      exp:"Trennung ermöglicht Recycling und schont Rohstoffe."
+    },
+    {
+      q:"Was passiert typischerweise mit Grünabfall?",
+      opts:["Wird verbrannt","Wird zu Kompost verarbeitet","Kommt in den Glascontainer","Wird im Meer entsorgt"],
+      a:1,
+      exp:"Grünabfall wird häufig kompostiert oder vergärt."
+    },
+    {
+      q:"Wer trägt Verantwortung für Nachhaltigkeit?",
+      opts:["Nur Unternehmen","Nur Politik","Jeder Einzelne","Niemand"],
+      a:2,
+      exp:"Nachhaltigkeit gelingt nur, wenn alle mitmachen."
+    }
+  ];
+
+  // ---------- State ----------
+  let user = "";
+  let items = [];
+  let placements = {}; // itemId -> binId
+  let checked = false;
+  let p1 = 0;
+  let p2 = 0;
+
+  let quizIndex = 0;
+  let quizAnswers = []; // {chosen, correct}
+  let quizLocked = false;
+
+  // Mode: "drag" or "tap"
+  let mode = "drag";
+  let selectedItemId = null;
+
+  // ---------- Helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  };
+
+  function setPhase(text){ $("phasePill").textContent = "Phase: " + text; }
+  function setUserPill(){
+    $("userPill").textContent = user ? ("👤 " + user) : "👤 Nicht angemeldet";
+  }
+  function updateScorePanel(){
+    $("p1Score").textContent = (checked ? `${p1} / ${items.length}` : "–");
+    $("p2Score").textContent = (quizAnswers.length ? `${p2} / ${QUIZ.length}` : "–");
+    $("totalScoreBig").textContent = String(p1 + p2);
+  }
+
+  function showScreen(name){
+    const screens = ["screenStart","screenGame","screenResult1","screenQuiz","screenFinal"];
+    screens.forEach(s => $(s).classList.add("hidden"));
+    $(name).classList.remove("hidden");
+  }
+
+  function computeAllPlaced(){
+    return items.every(it => placements[it.id]);
+  }
+
+  function renderMode(){
+    $("modeTag").textContent = "Modus: " + (mode === "drag" ? "Drag & Drop" : "Tap (Mobile)");
+    $("modeHelp").textContent = mode === "drag"
+      ? "Ziehe Items in Sammelstellen. Falls schwierig: Modus wechseln."
+      : "Tippe ein Item an → tippe dann eine Sammelstelle.";
+    $("selectedItemLabel").textContent = selectedItemId
+      ? items.find(x=>x.id===selectedItemId)?.label || "–"
+      : "–";
+  }
+
+  // ---------- Game Rendering ----------
+  function resetGame(){
+    checked = false;
+    p1 = 0;
+    placements = {};
+    selectedItemId = null;
+
+    items = shuffle(ITEMS_MASTER).slice(0, 10); // 10 items
+    renderItems();
+    renderBins();
+    $("btnCheck").disabled = true;
+    updateScorePanel();
+  }
+
+  function renderItems(){
+    const area = $("itemsArea");
+    area.innerHTML = "";
+    items.forEach(it => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.id = "item_" + it.id;
+      el.draggable = (mode === "drag");
+      el.setAttribute("data-item", it.id);
+
+      el.innerHTML = `
+        <span class="emoji">${it.emoji}</span>
+        <span class="name">${it.label}</span>
+      `;
+
+      // Tap mode selection
+      el.addEventListener("click", () => {
+        if(mode !== "tap" || checked) return;
+        selectedItemId = it.id;
+        renderMode();
+        // visual highlight
+        document.querySelectorAll(".item").forEach(n => n.style.outline = "");
+        el.style.outline = "2px solid rgba(96,165,250,.75)";
+      });
+
+      // Drag events
+      el.addEventListener("dragstart", (e) => {
+        if(mode !== "drag" || checked) return;
+        el.classList.add("dragging");
+        e.dataTransfer.setData("text/plain", it.id);
+      });
+      el.addEventListener("dragend", () => el.classList.remove("dragging"));
+
+      area.appendChild(el);
+    });
+  }
+
+  function renderBins(){
+    const binsArea = $("binsArea");
+    binsArea.innerHTML = "";
+
+    BINS.forEach(b => {
+      const bin = document.createElement("div");
+      bin.className = "bin";
+      bin.setAttribute("data-bin", b.id);
+
+      const icon = document.createElement("div");
+      icon.className = "binIcon";
+      icon.style.background = `linear-gradient(135deg, ${b.colorA}, ${b.colorB})`;
+      icon.textContent = b.icon;
+
+      bin.innerHTML = `
+        <div class="binHeader">
+          <div class="binTitle">
+            <div class="binIcon" style="background:linear-gradient(135deg, ${b.colorA}, ${b.colorB})">${b.icon}</div>
+            <div>
+              <div class="binName">${b.name}</div>
+              <div class="binHint">${b.hint}</div>
+            </div>
+          </div>
+          <div class="tag" id="count_${b.id}">0</div>
+        </div>
+        <div class="binDrop" id="drop_${b.id}" aria-label="Dropzone ${b.name}"></div>
+      `;
+
+      // Dragover
+      bin.addEventListener("dragover", (e) => {
+        if(mode !== "drag" || checked) return;
+        e.preventDefault();
+        bin.classList.add("hover");
+      });
+      bin.addEventListener("dragleave", () => bin.classList.remove("hover"));
+      bin.addEventListener("drop", (e) => {
+        if(mode !== "drag" || checked) return;
+        e.preventDefault();
+        bin.classList.remove("hover");
+        const itemId = e.dataTransfer.getData("text/plain");
+        placeItem(itemId, b.id);
+      });
+
+      // Tap mode: tap bin to place selected item
+      bin.addEventListener("click", () => {
+        if(mode !== "tap" || checked) return;
+        if(!selectedItemId) return;
+        placeItem(selectedItemId, b.id);
+        selectedItemId = null;
+        document.querySelectorAll(".item").forEach(n => n.style.outline = "");
+        renderMode();
+      });
+
+      binsArea.appendChild(bin);
+    });
+
+    updateBinCounts();
+  }
+
+  function updateBinCounts(){
+    const counts = {};
+    BINS.forEach(b => counts[b.id] = 0);
+    Object.values(placements).forEach(binId => { if(counts[binId] != null) counts[binId]++; });
+    BINS.forEach(b => {
+      const el = $("count_" + b.id);
+      if(el) el.textContent = String(counts[b.id]);
+    });
+  }
+
+  function placeItem(itemId, binId){
+    if(!itemId) return;
+    placements[itemId] = binId;
+
+    // Render chip in dropzone
+    const it = items.find(x => x.id === itemId);
+    if(!it) return;
+
+    // Remove any existing chip for this item
+    document.querySelectorAll(`[data-chip="${itemId}"]`).forEach(n => n.remove());
+
+    const chip = document.createElement("div");
+    chip.className = "item";
+    chip.setAttribute("data-chip", itemId);
+    chip.style.padding = "8px 10px";
+    chip.style.cursor = checked ? "default" : "pointer";
+    chip.innerHTML = `<span class="emoji">${it.emoji}</span><span class="name">${it.label}</span>`;
+
+    if(!checked){
+      chip.title = "Klicken zum Entfernen";
+      chip.addEventListener("click", () => {
+        delete placements[itemId];
+        chip.remove();
+        updateBinCounts();
+        $("btnCheck").disabled = !computeAllPlaced();
+      });
+    }
+
+    $("drop_" + binId).appendChild(chip);
+    updateBinCounts();
+    $("btnCheck").disabled = !computeAllPlaced();
+  }
+
+  // ---------- Check + Result ----------
+  function checkGame(){
+    checked = true;
+    let correct = 0;
+
+    // mark chips
+    items.forEach(it => {
+      const placed = placements[it.id];
+      const chip = document.querySelector(`[data-chip="${it.id}"]`);
+      if(!chip) return;
+      if(placed === it.bin){
+        chip.classList.add("correct");
+        correct++;
+      } else {
+        chip.classList.add("wrong");
+      }
+    });
+
+    p1 = correct;
+    updateScorePanel();
+
+    // Build solution table
+    const byBin = {};
+    BINS.forEach(b => byBin[b.id] = []);
+    ITEMS_MASTER.forEach(it => {
+      if(byBin[it.bin]) byBin[it.bin].push(`${it.emoji} ${it.label}`);
+    });
+
+    const table = document.createElement("table");
+    table.innerHTML = `
+      <thead><tr><th>Sammelstelle</th><th>Richtig entsorgen</th></tr></thead>
+      <tbody>
+        ${BINS.map(b => `
+          <tr>
+            <td><b>${b.icon} ${b.name}</b></td>
+            <td>${(byBin[b.id] || []).join("<br>")}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    `;
+    $("solutionTableWrap").innerHTML = "";
+    $("solutionTableWrap").appendChild(table);
+
+    // Mistakes list
+    const wrongs = items
+      .filter(it => placements[it.id] !== it.bin)
+      .map(it => {
+        const placedName = BINS.find(b=>b.id===placements[it.id])?.name || "–";
+        const correctName = BINS.find(b=>b.id===it.bin)?.name || "–";
+        return `<li><b>${it.emoji} ${it.label}</b>: Du hast <i>${placedName}</i> gewählt. Richtig: <i>${correctName}</i>. – ${it.exp}</li>`;
+      });
+
+    $("mistakesWrap").innerHTML = wrongs.length
+      ? `<div class="notice"><b>Fehler & Erklärungen</b><ul class="list" style="margin-top:8px">${wrongs.join("")}</ul></div>`
+      : `<div class="notice" style="border-color:rgba(51,209,122,.35)"><b>Perfekt!</b> Alles richtig zugeordnet. ✅</div>`;
+
+    $("result1Text").textContent = `Du hast ${correct} von ${items.length} richtig zugeordnet.`;
+    setPhase("Auswertung Teil 1");
+    showScreen("screenResult1");
+  }
+
+  // ---------- Quiz ----------
+  function startQuiz(){
+    quizIndex = 0;
+    quizAnswers = [];
+    p2 = 0;
+    quizLocked = false;
+    updateScorePanel();
+    renderQuizQuestion();
+    setPhase("Quiz");
+    showScreen("screenQuiz");
+  }
+
+  function renderQuizQuestion(){
+    const q = QUIZ[quizIndex];
+    $("quizProg").textContent = `Frage ${quizIndex+1}/${QUIZ.length}`;
+    $("quizScoreTag").textContent = `Quiz-Punkte: ${p2}`;
+    $("qText").textContent = q.q;
+
+    const opts = $("qOpts");
+    opts.innerHTML = "";
+    $("qNotice").classList.add("hidden");
+    $("qNotice").innerHTML = "";
+    $("btnNextQ").disabled = true;
+    quizLocked = false;
+
+    q.opts.forEach((text, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "optBtn";
+      btn.textContent = text;
+      btn.addEventListener("click", () => chooseOption(idx));
+      opts.appendChild(btn);
+    });
+  }
+
+  function chooseOption(idx){
+    if(quizLocked) return;
+    quizLocked = true;
+
+    const q = QUIZ[quizIndex];
+    const buttons = Array.from(document.querySelectorAll(".optBtn"));
+    const correctIdx = q.a;
+
+    buttons.forEach((b, i) => {
+      if(i === correctIdx) b.classList.add("correct");
+      if(i === idx && idx !== correctIdx) b.classList.add("wrong");
+      b.disabled = true;
+    });
+
+    const ok = (idx === correctIdx);
+    quizAnswers.push({ chosen: idx, correct: correctIdx });
+
+    if(ok) p2++;
+
+    $("quizScoreTag").textContent = `Quiz-Punkte: ${p2}`;
+
+    $("qNotice").classList.remove("hidden");
+    $("qNotice").innerHTML = ok
+      ? `<b>Richtig! ✅</b> ${q.exp}`
+      : `<b>Leider falsch. ❌</b> Richtige Antwort: <i>${q.opts[correctIdx]}</i><br>${q.exp}`;
+
+    $("btnNextQ").disabled = false;
+  }
+
+  function nextQuestion(){
+    if(quizIndex < QUIZ.length - 1){
+      quizIndex++;
+      renderQuizQuestion();
+    } else {
+      finishAll();
+    }
+  }
+
+  // ---------- Leaderboard ----------
+  const LB_KEY = "ecosort_leaderboard_v1"; // [{name, score}]
+  function loadLB(){
+    try{
+      return JSON.parse(localStorage.getItem(LB_KEY) || "[]");
+    }catch{ return []; }
+  }
+  function saveLB(lb){
+    localStorage.setItem(LB_KEY, JSON.stringify(lb));
+  }
+  function upsertScore(name, score){
+    const lb = loadLB();
+    const i = lb.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+    if(i >= 0){
+      lb[i].score = Math.max(lb[i].score, score);
+      lb[i].name = name; // preserve capitalization
+    } else {
+      lb.push({name, score});
+    }
+    lb.sort((a,b)=> b.score - a.score);
+    saveLB(lb.slice(0,50));
+  }
+  function renderLB(){
+    const lb = loadLB().slice(0,10);
+    if(lb.length === 0){
+      $("leaderboardWrap").innerHTML = `<div class="small">Noch keine Einträge. Spiele eine Runde!</div>`;
+      return;
+    }
+    const table = document.createElement("table");
+    table.innerHTML = `
+      <thead><tr><th>#</th><th>Name</th><th>Punkte</th></tr></thead>
+      <tbody>
+        ${lb.map((x, i) => `
+          <tr>
+            <td>${i+1}</td>
+            <td><b>${escapeHtml(x.name)}</b></td>
+            <td>${x.score}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    `;
+    $("leaderboardWrap").innerHTML = "";
+    $("leaderboardWrap").appendChild(table);
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, s => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[s]));
+  }
+
+  // ---------- Finish ----------
+  function finishAll(){
+    updateScorePanel();
+    const total = p1 + p2;
+    upsertScore(user, total);
+    renderLB();
+
+    $("finalText").textContent = `Dein Resultat: Teil 1 = ${p1}/${items.length}, Teil 2 = ${p2}/${QUIZ.length}. Gesamt = ${total} Punkte.`;
+    setPhase("Rangliste");
+    showScreen("screenFinal");
+  }
+
+  // ---------- Events ----------
+  $("btnStart").addEventListener("click", () => {
+    const n = $("nameInput").value.trim();
+    if(!n){
+      alert("Bitte Benutzername eingeben.");
+      return;
+    }
+    user = n;
+    setUserPill();
+    setPhase("Teil 1");
+    showScreen("screenGame");
+    resetGame();
+  });
+
+  $("btnResetGame").addEventListener("click", resetGame);
+
+  $("btnCheck").addEventListener("click", () => {
+    if(!computeAllPlaced()){
+      alert("Bitte ordne zuerst alle Gegenstände zu.");
+      return;
+    }
+    checkGame();
+  });
+
+  $("btnToQuiz").addEventListener("click", startQuiz);
+  $("btnNextQ").addEventListener("click", nextQuestion);
+
+  $("btnPlayAgain").addEventListener("click", () => {
+    setPhase("Teil 1");
+    showScreen("screenGame");
+    resetGame();
+  });
+
+  $("btnClearBoard").addEventListener("click", () => {
+    if(confirm("Rangliste wirklich löschen?")){
+      localStorage.removeItem(LB_KEY);
+      renderLB();
+    }
+  });
+
+  $("btnToggleMode").addEventListener("click", () => {
+    mode = (mode === "drag") ? "tap" : "drag";
+    // re-render items to toggle draggable
+    renderItems();
+    renderBins();
+    // re-place chips from placements
+    Object.entries(placements).forEach(([itemId, binId]) => placeItem(itemId, binId));
+    $("btnCheck").disabled = !computeAllPlaced();
+    renderMode();
+  });
+
+  // Auto pick tap mode on touch devices (can still toggle)
+  const isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if(isTouch) mode = "tap";
+  renderMode();
+
+  // Initial
+  setUserPill();
+  updateScorePanel();
+  setPhase("Start");
+  showScreen("screenStart");
+  renderLB();
+})();
+</script>
+</body>
+</html>
